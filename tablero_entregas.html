@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablero de entregas · Junio 2026</title>
+<style>
+  :root{
+    --bg:#F1EEE8; --panel:#FFFDF9; --ink:#2b2b28; --muted:#8a857c;
+    --line:#e7e1d6; --green:#2f6b3f; --red:#a3302a; --amber:#b5701a;
+    --blue:#2f5d7c; --pill:#f3ead2; --pill-ink:#8a6d2f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Source Serif 4",Georgia,"Times New Roman",serif;
+    -webkit-font-smoothing:antialiased;line-height:1.45}
+  .wrap{max-width:1080px;margin:0 auto;padding:34px 22px 70px}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+  h1{font-size:34px;font-weight:600;margin:0;letter-spacing:-.4px}
+  h1 .mes{display:block;font-size:30px}
+  .meta{text-align:right;color:var(--muted);font-size:12.5px;
+    font-family:ui-monospace,"SF Mono",Menlo,monospace;line-height:1.7}
+  .pill{display:inline-block;background:var(--pill);color:var(--pill-ink);
+    border-radius:20px;padding:3px 11px;font-size:11px;font-family:inherit}
+  .dot{width:7px;height:7px;border-radius:50%;background:#c9a44a;
+    display:inline-block;margin-right:6px;vertical-align:middle}
+  .rule{height:1px;background:var(--line);margin:20px 0 22px}
+  .banner{background:#fbf6ea;border:1px solid #ecdfc2;border-radius:12px;
+    padding:13px 16px;font-size:13.5px;color:#6f6651;display:flex;gap:9px}
+  .banner .ic{color:#b5701a}
+  .section-label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--muted);margin:30px 0 12px;font-family:ui-monospace,Menlo,monospace}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:6px 4px}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr)}
+  .kpi{padding:18px 20px;border-right:1px solid var(--line);
+    border-bottom:1px solid var(--line)}
+  .grid .kpi:nth-child(4n){border-right:none}
+  .grid .kpi:nth-last-child(-n+4){border-bottom:none}
+  .kpi .lab{font-size:13px;color:var(--muted);margin-bottom:7px}
+  .kpi .val{font-size:33px;font-weight:600;letter-spacing:-.5px;line-height:1}
+  .kpi .val.sm{font-size:26px}
+  .kpi .sub{font-size:12px;color:var(--muted);margin-top:9px}
+  .chip{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:6px;
+    margin-left:3px;font-family:ui-monospace,Menlo,monospace;white-space:nowrap}
+  .chip.good{background:#e7f0e8;color:var(--green)}
+  .chip.bad{background:#f6e6e3;color:var(--red)}
+  .green{color:var(--green)} .red{color:var(--red)} .amber{color:var(--amber)}
+  .blue{color:var(--blue)} .ink{color:var(--ink)}
+  .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:7px;
+    margin-left:7px;vertical-align:middle;font-family:ui-monospace,Menlo,monospace}
+  .tag.good{background:#e7f0e8;color:var(--green)}
+  .tag.bad{background:#f6e6e3;color:var(--red)}
+  .cmp{width:100%;border-collapse:collapse;font-size:14px}
+  .cmp th,.cmp td{padding:11px 14px;border-bottom:1px solid var(--line);text-align:right}
+  .cmp th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--muted);font-weight:600}
+  .cmp td:first-child,.cmp th:first-child{text-align:left}
+  .cmp tr:last-child td{border-bottom:none}
+  .cmp .metric{color:var(--ink)}
+  .notas{margin:16px 2px 0;padding:0;list-style:none}
+  .notas li{font-size:13.5px;color:#5f594e;padding:7px 0 7px 18px;position:relative}
+  .notas li:before{content:"›";position:absolute;left:0;color:#b8a576;font-size:15px}
+  .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:18px 20px;border-left:4px solid var(--muted)}
+  .card.g-top{border-left-color:var(--green)}
+  .card.g-caro{border-left-color:var(--amber)}
+  .card.g-critico{border-left-color:var(--red)}
+  .card .hd{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .card .est{font-size:18px;font-weight:600}
+  .badge{font-size:11px;padding:3px 10px;border-radius:20px;white-space:nowrap;
+    font-family:ui-monospace,Menlo,monospace}
+  .badge.neutral{background:#efeae0;color:#7a7263}
+  .badge.red{background:#f6e6e3;color:var(--red)}
+  .metrics{display:flex;gap:24px;margin:14px 0 4px;flex-wrap:wrap}
+  .metrics .m .mv{font-size:21px;font-weight:600}
+  .metrics .m .ml{font-size:11px;color:var(--muted)}
+  .hist-lab{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--muted);margin:14px 0 7px;font-family:ui-monospace,Menlo,monospace}
+  .bars{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+  .bar .b{height:13px;border-radius:4px;background:#efeae0}
+  .bar .b.green{background:var(--green)} .bar .b.amber{background:var(--amber)}
+  .bar .b.red{background:var(--red)} .bar .b.empty{background:#efeae0}
+  .bar .bm{font-size:10px;color:var(--muted);text-align:center;margin-top:4px}
+  .bar .bp{font-size:10.5px;text-align:center;margin-top:1px}
+  .narr{font-size:13.5px;color:#5f594e;margin-top:13px}
+  .narr p{margin:0 0 8px}
+  @media(max-width:760px){
+    .grid{grid-template-columns:repeat(2,1fr)}
+    .grid .kpi:nth-child(4n){border-right:1px solid var(--line)}
+    .grid .kpi:nth-child(2n){border-right:none}
+    .grid .kpi{border-bottom:1px solid var(--line)!important}
+    .cards{grid-template-columns:1fr} .top{flex-direction:column}
+    .meta{text-align:left}
+  }
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <h1>Tablero de entregas<span class="mes">Junio 2026</span></h1>
+    <div class="meta">
+      Fuente: nuevo calculo logistica<br>
+      Leído en tiempo real · 15 jun 2026<br>
+      <span class="pill"><span class="dot"></span>Mes en curso</span>
+    </div>
+  </div>
+
+  <div class="rule"></div>
+  <div class="banner"><span class="ic">⚠</span><span>Datos parciales — mes en curso. Junio registra 1,826 entregas al corte de lectura. Los porcentajes son orientativos; el costo del carrier aún no está facturado.</span></div>
+
+  
+  <div class="section-label">Niveles de servicio · Junio 2026 (corte 15 jun)</div>
+  
+  <div class="panel"><div class="grid">
+    <div class="kpi">
+      <div class="lab">TDC entregadas</div>
+      <div class="val">1,826</div>
+      <div class="sub"><span class="pill">mes en curso</span></div>
+    </div>
+    <div class="kpi">
+      <div class="lab">1st Attempt</div>
+      <div class="val green">97.6%</div>
+      <div class="sub">1,782 al primer intento <span class="chip good">↑ vs 97% May</span></div>
+    </div>
+    <div class="kpi">
+      <div class="lab">SLA % entregadas ≤5 días</div>
+      <div class="val green">96%</div>
+      <div class="sub">entregado en ≤5 días <span class="chip good">→ vs 96% May</span></div>
+    </div>
+    <div class="kpi">
+      <div class="lab">AVG días de entrega</div>
+      <div class="val green">2.83</div>
+      <div class="sub">creación → entrega <span class="chip good">↓ vs 3.5 May</span></div>
+    </div>
+    <div class="kpi">
+      <div class="lab">Costo carrier Junio</div>
+      <div class="val sm ink">Sin cerrar</div>
+      <div class="sub">facturación pendiente</div>
+    </div>
+    <div class="kpi">
+      <div class="lab">Premium Q2 acum.</div>
+      <div class="val blue">7,674</div>
+      <div class="sub">tarjetas premium · Abr + May + Jun</div>
+    </div>
+    <div class="kpi">
+      <div class="lab">SLA Q2 acumulado</div>
+      <div class="val amber">93%</div>
+      <div class="sub">Abr 88% · May 96% · Jun 96%</div>
+    </div>
+    <div class="kpi">
+      <div class="lab">Entregas D+0–D+5</div>
+      <div class="val green">1,762</div>
+      <div class="sub">96% entregado en ≤5 días</div>
+    </div>
+  </div></div>
+
+  
+  
+
+  <div class="section-label">Resumen Q2 · Abril – Junio 2026</div>
+  
+  <div class="panel"><div class="grid">
+    <div class="kpi"><div class="lab">TDC entregadas</div><div class="val">9,625</div><div class="sub">9,617 creadas</div></div>
+    <div class="kpi"><div class="lab">1st Attempt</div><div class="val green">96%</div><div class="sub">9,247 al primer intento</div></div>
+    <div class="kpi"><div class="lab">SLA ≤5 días</div><div class="val green">93%</div><div class="sub">Abr 88% · May 96% · Jun 96%</div></div>
+    <div class="kpi"><div class="lab">AVG días</div><div class="val green">3.39</div><div class="sub">promedio del trimestre</div></div>
+    <div class="kpi"><div class="lab">Entregas D+0–D+5</div><div class="val green">8,958</div><div class="sub">93% en ≤5 días</div></div>
+    <div class="kpi"><div class="lab">Premium</div><div class="val blue">7,674</div><div class="sub">tarjetas premium</div></div>
+    <div class="kpi"><div class="lab">Envíos masivos</div><div class="val ink">1,556</div><div class="sub">TDC en despacho consolidado</div></div>
+    <div class="kpi"><div class="lab">Costo carrier</div><div class="val sm ink">1,159,116*</div><div class="sub">*incluye Jun parcial</div></div>
+  </div></div>
+  
+
+  <div class="section-label">Resumen Q1 · Enero – Marzo 2026</div>
+  
+  <div class="panel"><div class="grid">
+    <div class="kpi"><div class="lab">TDC entregadas</div><div class="val">9,718</div><div class="sub">10,194 creadas</div></div>
+    <div class="kpi"><div class="lab">1st Attempt</div><div class="val green">97%</div><div class="sub">9,425 al primer intento</div></div>
+    <div class="kpi"><div class="lab">SLA ≤5 días</div><div class="val green">94%</div><div class="sub">Ene 95% · Feb 96% · Mar 91%</div></div>
+    <div class="kpi"><div class="lab">AVG días</div><div class="val green">3.27</div><div class="sub">promedio del trimestre</div></div>
+    <div class="kpi"><div class="lab">Entregas D+0–D+5</div><div class="val green">9,099</div><div class="sub">94% en ≤5 días</div></div>
+    <div class="kpi"><div class="lab">Premium</div><div class="val blue">7,247</div><div class="sub">tarjetas premium</div></div>
+    <div class="kpi"><div class="lab">Envíos masivos</div><div class="val ink">321</div><div class="sub">TDC en despacho consolidado</div></div>
+    <div class="kpi"><div class="lab">Costo carrier</div><div class="val sm ink">1,485,308</div><div class="sub">facturado</div></div>
+  </div></div>
+  
+
+  
+  <div class="section-label">Análisis Q1 → Q2</div>
+  
+  <div class="panel" style="padding:6px 18px">
+    <table class="cmp">
+      <thead><tr><th>Métrica</th><th>Q1 (Ene–Mar)</th><th>Q2 (Abr–Jun)</th><th>Variación</th></tr></thead>
+      <tbody>
+        
+        
+        <tr>
+          <td class="metric">TDC entregadas</td>
+          <td>9,718</td>
+          <td>9,625</td>
+          <td><span class="tag bad">↓ -1%</span></td>
+        </tr>
+        
+        
+        <tr>
+          <td class="metric">Tarjetas creadas</td>
+          <td>10,194</td>
+          <td>9,617</td>
+          <td><span class="tag bad">↓ -6%</span></td>
+        </tr>
+        
+        
+        <tr>
+          <td class="metric">1st Attempt</td>
+          <td>97%</td>
+          <td>96%</td>
+          <td><span class="tag bad">↓ -1 pp</span></td>
+        </tr>
+        
+        
+        <tr>
+          <td class="metric">SLA ≤5 días</td>
+          <td>94%</td>
+          <td>93%</td>
+          <td><span class="tag bad">↓ -1 pp</span></td>
+        </tr>
+        
+        
+        <tr>
+          <td class="metric">AVG días de entrega</td>
+          <td>3.27</td>
+          <td>3.39</td>
+          <td><span class="tag bad">↑ +0.1</span></td>
+        </tr>
+        
+        
+        <tr>
+          <td class="metric">Entregas D+0–D+5</td>
+          <td>9,099</td>
+          <td>8,958</td>
+          <td><span class="tag bad">↓ -2%</span></td>
+        </tr>
+        
+        
+        <tr>
+          <td class="metric">Premium</td>
+          <td>7,247</td>
+          <td>7,674</td>
+          <td><span class="tag good">↑ +6%</span></td>
+        </tr>
+        
+        
+        <tr>
+          <td class="metric">Envíos masivos</td>
+          <td>321</td>
+          <td>1,556</td>
+          <td><span class="tag good">↑ +385%</span></td>
+        </tr>
+        
+      </tbody>
+    </table>
+    <ul class="notas">
+      <li>El mayor cambio operativo del semestre es el salto de envíos masivos: de 321 en Q1 a 1,556 en Q2 (×4.8). Indica una migración fuerte hacia despacho consolidado.</li><li>Los niveles de servicio se mantienen estables pese al cambio de mezcla: SLA ≤5 días 94%→93% y 1st attempt 97%→96%.</li><li>El promedio de días sube de 3.3 a 3.4: el servicio es un poco más lento en Q2, aunque la cobertura dentro de D+0–D+5 se mantiene alta (94%→93%).</li><li>El segmento Premium crece +6% (7,247→7,674 tarjetas).</li><li>Nota: Junio es un mes parcial (aún sin cerrar costo ni volumen), por lo que el total entregado de Q2 todavía está por debajo de Q1; con Abril y Mayo ya cerrados la tendencia real de volumen es al alza.</li>
+    </ul>
+  </div>
+
+  
+  <div class="section-label">Hallazgos de desempeño · Junio 2026</div>
+
+  
+
+  <div class="cards">
+    
+  <div class="card g-top">
+    <div class="hd">
+      <div class="est">Ciudad de México</div>
+      <span class="badge neutral">Mayor volumen</span>
+    </div>
+    <div class="metrics">
+      <div class="m"><div class="mv green">98.0%</div><div class="ml">% ≤D+5</div></div>
+      <div class="m"><div class="mv ink">643</div><div class="ml">Envíos Jun</div></div>
+      
+      <div class="m"><div class="mv ink">98.0%</div><div class="ml">≤D+5 May</div></div>
+      
+      <div class="m"><div class="mv green">+0 pp</div><div class="ml">vs May</div></div>
+    </div>
+    <div class="hist-lab">≤D+5 histórico — Ene a Jun</div>
+    <div class="bars">
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">Ene</div>
+        <div class="bp green">98%</div>
+      </div>
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">Feb</div>
+        <div class="bp green">98%</div>
+      </div>
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">Mar</div>
+        <div class="bp green">92%</div>
+      </div>
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">Abr</div>
+        <div class="bp green">92%</div>
+      </div>
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">May</div>
+        <div class="bp green">98%</div>
+      </div>
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">Jun</div>
+        <div class="bp green">98%</div>
+      </div>
+      
+    </div>
+    <div class="narr"><p>Ciudad de México es de los estados de mayor volumen: 643 envíos en Junio (35% del total del mes). Entrega 98% dentro de D+0–D+5 frente a un histórico de 96% y se mantiene estable. Costo de $130 por envío.</p></div>
+  </div>
+  
+  <div class="card g-top">
+    <div class="hd">
+      <div class="est">Nuevo León</div>
+      <span class="badge neutral">Mayor volumen</span>
+    </div>
+    <div class="metrics">
+      <div class="m"><div class="mv green">96.0%</div><div class="ml">% ≤D+5</div></div>
+      <div class="m"><div class="mv ink">221</div><div class="ml">Envíos Jun</div></div>
+      
+      <div class="m"><div class="mv ink">96.0%</div><div class="ml">≤D+5 May</div></div>
+      
+      <div class="m"><div class="mv green">+0 pp</div><div class="ml">vs May</div></div>
+    </div>
+    <div class="hist-lab">≤D+5 histórico — Ene a Jun</div>
+    <div class="bars">
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">Ene</div>
+        <div class="bp green">94%</div>
+      </div>
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">Feb</div>
+        <div class="bp green">92%</div>
+      </div>
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">Mar</div>
+        <div class="bp green">91%</div>
+      </div>
+      
+      <div class="bar"><div class="b amber"></div>
+        <div class="bm">Abr</div>
+        <div class="bp amber">86%</div>
+      </div>
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">May</div>
+        <div class="bp green">96%</div>
+      </div>
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">Jun</div>
+        <div class="bp green">96%</div>
+      </div>
+      
+    </div>
+    <div class="narr"><p>Nuevo León es de los estados de mayor volumen: 221 envíos en Junio (12% del total del mes). Entrega 96% dentro de D+0–D+5 frente a un histórico de 92% y se mantiene estable. Costo de $146 por envío.</p></div>
+  </div>
+  
+  <div class="card g-top">
+    <div class="hd">
+      <div class="est">México</div>
+      <span class="badge neutral">Mayor volumen</span>
+    </div>
+    <div class="metrics">
+      <div class="m"><div class="mv green">96.0%</div><div class="ml">% ≤D+5</div></div>
+      <div class="m"><div class="mv ink">183</div><div class="ml">Envíos Jun</div></div>
+      
+      <div class="m"><div class="mv ink">97.0%</div><div class="ml">≤D+5 May</div></div>
+      
+      <div class="m"><div class="mv red">-1 pp</div><div class="ml">vs May</div></div>
+    </div>
+    <div class="hist-lab">≤D+5 histórico — Ene a Jun</div>
+    <div class="bars">
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">Ene</div>
+        <div class="bp green">97%</div>
+      </div>
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">Feb</div>
+        <div class="bp green">99%</div>
+      </div>
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">Mar</div>
+        <div class="bp green">94%</div>
+      </div>
+      
+      <div class="bar"><div class="b amber"></div>
+        <div class="bm">Abr</div>
+        <div class="bp amber">87%</div>
+      </div>
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">May</div>
+        <div class="bp green">97%</div>
+      </div>
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">Jun</div>
+        <div class="bp green">96%</div>
+      </div>
+      
+    </div>
+    <div class="narr"><p>México es de los estados de mayor volumen: 183 envíos en Junio (10% del total del mes). Entrega 96% dentro de D+0–D+5 frente a un histórico de 95% y se mantiene estable. Costo de $159 por envío.</p></div>
+  </div>
+  
+  </div>
+  
+  <div class="cards" style="margin-top:16px">
+    
+  <div class="card g-critico">
+    <div class="hd">
+      <div class="est">Baja California</div>
+      <span class="badge red">Más rezagado</span>
+    </div>
+    <div class="metrics">
+      <div class="m"><div class="mv amber">85.0%</div><div class="ml">% ≤D+5</div></div>
+      <div class="m"><div class="mv ink">39</div><div class="ml">Envíos Jun</div></div>
+      
+      <div class="m"><div class="mv ink">89.0%</div><div class="ml">≤D+5 May</div></div>
+      
+      <div class="m"><div class="mv red">-4 pp</div><div class="ml">vs May</div></div>
+    </div>
+    <div class="hist-lab">≤D+5 histórico — Ene a Jun</div>
+    <div class="bars">
+      
+      <div class="bar"><div class="b amber"></div>
+        <div class="bm">Ene</div>
+        <div class="bp amber">79%</div>
+      </div>
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">Feb</div>
+        <div class="bp green">94%</div>
+      </div>
+      
+      <div class="bar"><div class="b red"></div>
+        <div class="bm">Mar</div>
+        <div class="bp red">64%</div>
+      </div>
+      
+      <div class="bar"><div class="b red"></div>
+        <div class="bm">Abr</div>
+        <div class="bp red">71%</div>
+      </div>
+      
+      <div class="bar"><div class="b amber"></div>
+        <div class="bm">May</div>
+        <div class="bp amber">89%</div>
+      </div>
+      
+      <div class="bar"><div class="b amber"></div>
+        <div class="bm">Jun</div>
+        <div class="bp amber">85%</div>
+      </div>
+      
+    </div>
+    <div class="narr"><p>Baja California es el más rezagado de los estados destacados: entrega 85% dentro de D+0–D+5 en Junio (85% en el semestre), por debajo del 90–98% de los estados de mayor volumen. 15% cae fuera de la ventana (>5 días). Conviene vigilar la frecuencia de despacho en esta ruta.</p></div>
+  </div>
+  
+  </div>
+  
+  <div class="section-label">Estados con mayor costo por envío</div>
+  <div class="cards">
+    
+  <div class="card g-caro">
+    <div class="hd">
+      <div class="est">Sinaloa</div>
+      <span class="badge red">Más caro</span>
+    </div>
+    <div class="metrics">
+      <div class="m"><div class="mv green">100.0%</div><div class="ml">% ≤D+5</div></div>
+      <div class="m"><div class="mv ink">19</div><div class="ml">Envíos Jun</div></div>
+      
+      <div class="m"><div class="mv ink">$241</div><div class="ml">Costo/envío</div></div>
+      
+      <div class="m"><div class="mv green">+3 pp</div><div class="ml">vs May</div></div>
+    </div>
+    <div class="hist-lab">≤D+5 histórico — Ene a Jun</div>
+    <div class="bars">
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">Ene</div>
+        <div class="bp green">100%</div>
+      </div>
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">Feb</div>
+        <div class="bp green">95%</div>
+      </div>
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">Mar</div>
+        <div class="bp green">96%</div>
+      </div>
+      
+      <div class="bar"><div class="b amber"></div>
+        <div class="bm">Abr</div>
+        <div class="bp amber">86%</div>
+      </div>
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">May</div>
+        <div class="bp green">97%</div>
+      </div>
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">Jun</div>
+        <div class="bp green">100%</div>
+      </div>
+      
+    </div>
+    <div class="narr"><p>Sinaloa es de las rutas más caras: $241 por envío (promedio de la red ≈ $149), sobre 135 envíos facturados ($32,547). El servicio se mantiene bien (100% dentro de D+0–D+5 en Junio); el problema es el costo unitario, no la velocidad. Buen candidato para renegociar tarifa o consolidar despacho.</p></div>
+  </div>
+  
+  <div class="card g-caro">
+    <div class="hd">
+      <div class="est">Quintana Roo</div>
+      <span class="badge red">Más caro</span>
+    </div>
+    <div class="metrics">
+      <div class="m"><div class="mv green">97.0%</div><div class="ml">% ≤D+5</div></div>
+      <div class="m"><div class="mv ink">30</div><div class="ml">Envíos Jun</div></div>
+      
+      <div class="m"><div class="mv ink">$239</div><div class="ml">Costo/envío</div></div>
+      
+      <div class="m"><div class="mv red">-1 pp</div><div class="ml">vs May</div></div>
+    </div>
+    <div class="hist-lab">≤D+5 histórico — Ene a Jun</div>
+    <div class="bars">
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">Ene</div>
+        <div class="bp green">96%</div>
+      </div>
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">Feb</div>
+        <div class="bp green">98%</div>
+      </div>
+      
+      <div class="bar"><div class="b amber"></div>
+        <div class="bm">Mar</div>
+        <div class="bp amber">84%</div>
+      </div>
+      
+      <div class="bar"><div class="b red"></div>
+        <div class="bm">Abr</div>
+        <div class="bp red">47%</div>
+      </div>
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">May</div>
+        <div class="bp green">98%</div>
+      </div>
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">Jun</div>
+        <div class="bp green">97%</div>
+      </div>
+      
+    </div>
+    <div class="narr"><p>Quintana Roo es de las rutas más caras: $239 por envío (promedio de la red ≈ $149), sobre 399 envíos facturados ($95,166). El servicio se mantiene bien (97% dentro de D+0–D+5 en Junio); el problema es el costo unitario, no la velocidad. Buen candidato para renegociar tarifa o consolidar despacho.</p></div>
+  </div>
+  
+  <div class="card g-caro">
+    <div class="hd">
+      <div class="est">Chihuahua</div>
+      <span class="badge red">Más caro</span>
+    </div>
+    <div class="metrics">
+      <div class="m"><div class="mv green">100.0%</div><div class="ml">% ≤D+5</div></div>
+      <div class="m"><div class="mv ink">23</div><div class="ml">Envíos Jun</div></div>
+      
+      <div class="m"><div class="mv ink">$205</div><div class="ml">Costo/envío</div></div>
+      
+      <div class="m"><div class="mv green">+11 pp</div><div class="ml">vs May</div></div>
+    </div>
+    <div class="hist-lab">≤D+5 histórico — Ene a Jun</div>
+    <div class="bars">
+      
+      <div class="bar"><div class="b amber"></div>
+        <div class="bm">Ene</div>
+        <div class="bp amber">88%</div>
+      </div>
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">Feb</div>
+        <div class="bp green">95%</div>
+      </div>
+      
+      <div class="bar"><div class="b amber"></div>
+        <div class="bm">Mar</div>
+        <div class="bp amber">79%</div>
+      </div>
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">Abr</div>
+        <div class="bp green">94%</div>
+      </div>
+      
+      <div class="bar"><div class="b amber"></div>
+        <div class="bm">May</div>
+        <div class="bp amber">89%</div>
+      </div>
+      
+      <div class="bar"><div class="b green"></div>
+        <div class="bm">Jun</div>
+        <div class="bp green">100%</div>
+      </div>
+      
+    </div>
+    <div class="narr"><p>Chihuahua es de las rutas más caras: $205 por envío (promedio de la red ≈ $149), sobre 229 envíos facturados ($46,963). El servicio se mantiene bien (100% dentro de D+0–D+5 en Junio); el problema es el costo unitario, no la velocidad. Buen candidato para renegociar tarifa o consolidar despacho.</p></div>
+  </div>
+  
+  </div>
+
+</div>
+</body>
+</html>
